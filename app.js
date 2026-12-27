@@ -48,8 +48,8 @@ b.forEach(x=>x.onclick=()=>{wahl.umdrehen[art]=!!x.dataset.u;sichern();zeig();if
 
 function start(){halt();zuletzt='';const j=STAPEL.karten.map(k=>k.jahr),laeuft=S&&!S.ende;
 seite(`<h1>Historische Reden</h1><p>${STAPEL.karten.length} Tonaufnahmen von ${Math.min(...j)} bis ${Math.max(...j)}. Jede Aufnahme wird nach ihrem Jahr in eine Zeitreihe gelegt.</p>
-<div class="unten">${laeuft?'<button class="voll" id="fort">Spiel fortsetzen</button>':''}<button${laeuft?'':' class="voll"'} id="pappe">Mit Pappkarten spielen</button><button id="neu">Ohne Pappkarten spielen</button><button id="regeln">Spielregeln</button><button id="quellen">Quellen (verrät Lösungen)</button><button id="kosten">Druckkosten</button></div>`,'',true);
-an('#fort',zug);an('#pappe',()=>{tonFrei();scannen()});an('#neu',neu);an('#regeln',()=>regeln(!!laeuft));an('#quellen',quellen);an('#kosten',kosten)}
+<div class="unten">${laeuft?'<button class="voll" id="fort">Spiel fortsetzen</button>':''}<button${laeuft?'':' class="voll"'} id="neu">Spielen</button><button id="pappe">Mit Pappkarten spielen</button><button id="regeln">Spielregeln</button><button id="quellen">Quellen (verrät Lösungen)</button><button id="drucken">Karten drucken</button></div>`,'',true);
+an('#fort',zug);an('#pappe',()=>{tonFrei();scannen()});an('#neu',neu);an('#regeln',()=>regeln(!!laeuft));an('#quellen',quellen);an('#drucken',drucken)}
 
 /* Mit Pappkarten */
 function codeAus(t){const x=String(t).trim().toUpperCase().match(/^(?:REDE-)?([A-Z0-9]{4})$/);return x&&x[1]}
@@ -205,7 +205,7 @@ function regeln(ohne){halt();const text=()=>ohne?REGELN:STAPEL.regeln;seite(`${k
 const b=m.querySelectorAll('[data-r]'),zeig=()=>{b.forEach(x=>x.setAttribute('aria-pressed',!!x.dataset.r===ohne));$('.text').innerHTML=text()};b.forEach(x=>x.onclick=()=>{ohne=!!x.dataset.r;zeig()});zeig()}
 const REGELN=`<p>Ziel ist eine eigene Zeitreihe aus ${ZIEL} Karten, die nach Aufnahmejahr richtig geordnet ist.</p>
 <h2>Vorbereitung</h2><p>Bis zu ${MAX} Personen spielen reihum an einem Gerät. Jede Zeitreihe beginnt mit 1 aufgedeckten Karte, die mitzählt.</p>
-<h2>Auswahl der Reden</h2><p>Unter „Ohne Pappkarten spielen“ lassen sich die Reden eingrenzen.</p><ul><li>Historische Reden: bedeutende Anlässe, bekannte Zitate sowie lustige, originelle oder überraschende Äußerungen.</li><li>Radikale Kräfte: Nationalsozialisten, KPD, SED, Lenin und AfD.</li></ul>
+<h2>Auswahl der Reden</h2><p>Unter „Spielen“ lassen sich die Reden eingrenzen.</p><ul><li>Historische Reden: bedeutende Anlässe, bekannte Zitate sowie lustige, originelle oder überraschende Äußerungen.</li><li>Radikale Kräfte: Nationalsozialisten, KPD, SED, Lenin und AfD.</li></ul>
 <h2>Ein Zug</h2><ol><li>Die Aufnahme anhören.</li><li>Eine Stelle in der Zeitreihe wählen. Die Wahl lässt sich bis zur Auflösung ändern.</li><li>„Auflösung zeigen“ drücken. Eine richtig eingeordnete Karte bleibt in der Zeitreihe, eine falsch eingeordnete kommt aus dem Spiel.</li><li>Das Gerät an die nächste Person weitergeben.</li></ol>
 <p>Eine eingeordnete Karte lässt sich antippen, umdrehen und erneut abspielen.</p>
 <p>Bei gleicher Angabe gelten beide Stellen neben der vorhandenen Karte als richtig.</p>
@@ -215,21 +215,44 @@ const REGELN=`<p>Ziel ist eine eigene Zeitreihe aus ${ZIEL} Karten, die nach Auf
 <p>Mit einer Höchstzahl der Fehler scheidet aus, wer sie erreicht. Die anderen spielen weiter. Sind alle ausgeschieden, gewinnt die längste Zeitreihe.</p>`;
 function quellen(){seite(`${kopf('Quellen')}${STAPEL.karten.slice().sort((a,b)=>a.jahr-b.jahr).map(k=>`<section class="quelle"><h3>${k.jahr} ${esc(k.person)}</h3>${daten(k,true,true)}</section>`).join('')}`)}
 
-/* Druckkosten: DRUCK (druck.js) enthält je Satz, Bogen und Fassung die Seiten, Blätter und die Summe der Deckung */
+/* Karten drucken: Vorschau der Druckbögen, PDF zum Ausdrucken, Kostenrechner.
+   DRUCK (druck.js) enthält je Satz, Bogen und Fassung die Seiten, Blätter, die Summe der Deckung, Dateiname und Größe des PDF in MB. DRUCKORT: Ordner der Druckdateien, leer in Fassungen ohne sie (paket.py). */
+const DRUCKORT='druck/';
 const euro=x=>x.toLocaleString('de-DE',{style:'currency',currency:'EUR'}),prozent=x=>Math.round(x*100)+' %';
-let K={satz:'Deutschsprachig',bogen:'Falzbogen',ort:'Eigener Drucker'};try{K={...K,...JSON.parse(localStorage.getItem('druckkosten')||'{}')}}catch(e){}
+let K={satz:'Deutschsprachig',bogen:'Falzbogen',fassung:'farbig',ort:'Eigener Drucker'};try{K={...K,...JSON.parse(localStorage.getItem('druckkosten')||'{}')}}catch(e){}
 const FASSUNGEN=[['farbig','Farbig'],['farbsparend','Farbsparend'],['schwarzweiss','Schwarz-weiß']];
-function kosten(){const wahl=(id,t,o)=>`<label>${t}<select data-k="${id}">${o.map(([w,n])=>`<option value="${w}"${K[id]===w?' selected':''}>${n}</option>`).join('')}</select></label>`;
+function drucken(){const wahl=(id,t,o)=>`<label>${t}<select data-k="${id}">${o.map(([w,n])=>`<option value="${w}"${K[id]===w?' selected':''}>${n}</option>`).join('')}</select></label>`;
 const zahl=(id,t)=>`<label>${t}<input data-k="${id}" inputmode="decimal" autocomplete="off" value="${esc(K[id]||'')}"></label>`;
 const felder=()=>K.ort==='Copyshop'?zahl('seiteF','Preis je Seite farbig in €')+zahl('seiteS','Preis je Seite schwarz-weiß in €'):
 zahl('preisF','Preis aller Farbpatronen in €')+zahl('weiteF','Reichweite der Farbpatronen in Seiten')+zahl('preisS','Preis der schwarzen Patrone in €')+zahl('weiteS','Reichweite der schwarzen Patrone in Seiten')+zahl('blatt','Preis je Blatt Papier in €');
-seite(`${kopf('Druckkosten')}<div class="felder">${wahl('satz','Karten',[['Deutschsprachig','Deutschsprachig'],['International','International'],['beide','Alle Karten']])}${wahl('bogen','Druckbogen',[['Falzbogen','Zum Falten'],['Beidseitig','Beidseitig']])}${wahl('ort','Druck',[['Eigener Drucker','Eigener Drucker'],['Copyshop','Copyshop']])}</div><div class="felder" id="preise">${felder()}</div><div id="ergebnis" role="status"></div>`);
+seite(`${kopf('Karten drucken')}<div class="felder">${wahl('satz','Karten',[['Deutschsprachig','Deutschsprachig'],['International','International'],['beide','Alle Karten']])}${wahl('bogen','Druckbogen',[['Falzbogen','Zum Falten'],['Beidseitig','Beidseitig']])}${wahl('fassung','Fassung',FASSUNGEN)}</div>
+${DRUCKORT?`<div class="bogen" tabindex="0" aria-label="Vorschau der Druckseiten"></div><div class="zeit"><span id="seitenzahl"></span><button id="gross">Vergrößern</button></div><div class="wahl zwei"><button id="davor">Zurück</button><button id="danach">Weiter</button></div>
+<p id="anleitung"></p><div class="felder" id="dateien"></div><p id="hinweis" role="status" hidden></p>`:'<p>Ansehen und Ausdrucken nicht verfügbar: Diese Fassung der App enthält keine Druckseiten.</p>'}
+<h2 class="abschnitt">Druckkosten</h2><div class="felder">${wahl('ort','Druck',[['Eigener Drucker','Eigener Drucker'],['Copyshop','Copyshop']])}</div><div class="felder" id="preise">${felder()}</div><div id="ergebnis" role="status"></div>`);
 const n=id=>{const x=String(K[id]||'').trim().replace(',','.');return /^\d+(\.\d+)?$/.test(x)?+x:NaN};
-const summe=f=>(K.satz==='beide'?['Deutschsprachig','International']:[K.satz]).map(s=>DRUCK[`${s}/${K.bogen}/${f}`]).reduce((a,b)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+b[k]])));
+const saetze=f=>(K.satz==='beide'?['Deutschsprachig','International']:[K.satz]).map(s=>({...DRUCK[`${s}/${K.bogen}/${f}`],satz:s})),summe=f=>saetze(f).reduce((a,b)=>Object.fromEntries(Object.keys(a).map(k=>[k,a[k]+b[k]])));
 /* Reichweiten von Patronen gelten für 5 % Deckung je Farbe */
 const preis=(f,d)=>{if(K.ort==='Copyshop')return d.seiten*n(f==='schwarzweiss'?'seiteS':'seiteF');const farbe=d.farbe?d.farbe/.05*n('preisF')/n('weiteF'):0;return farbe+d.schwarz/.05*n('preisS')/n('weiteS')+d.blatt*n('blatt')};
 const rechnen=()=>{const v=summe('farbig'),menge=d=>3*d.farbe+d.schwarz;$('#ergebnis').innerHTML=`<p>${v.seiten} Seiten auf ${v.blatt} Blatt A4</p><table><thead><tr><th>Fassung</th><th>Farbmenge</th><th>Kosten</th></tr></thead><tbody>${FASSUNGEN.map(([f,t])=>{const d=summe(f),p=preis(f,d);return `<tr><th>${t}</th><td>${prozent(menge(d)/menge(v))}</td><td>${isFinite(p)?euro(p):'Angabe fehlt'}</td></tr>`}).join('')}</tbody></table>${K.ort==='Copyshop'?'':'<p class="klein">Die Kosten sind aus der bedruckten Fläche geschätzt; der tatsächliche Verbrauch hängt vom Drucker ab.</p>'}`};
-const horchen=()=>m.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{K[e.dataset.k]=e.value;try{localStorage.setItem('druckkosten',JSON.stringify(K))}catch(x){}if(e.dataset.k==='ort'){$('#preise').innerHTML=felder();horchen()}rechnen()});
-horchen();rechnen()}
+const horchen=()=>m.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{K[e.dataset.k]=e.value;try{localStorage.setItem('druckkosten',JSON.stringify(K))}catch(x){}if(e.dataset.k==='ort'){$('#preise').innerHTML=felder();horchen()}if(['satz','bogen','fassung'].includes(e.dataset.k))vorschau();rechnen()});
+/* Vorschau: alle Seiten nebeneinander, Wischen und die Knöpfe blättern */
+const leiste=$('.bogen'),weite=()=>leiste.firstElementChild.offsetWidth+8;let nr=0,bilder=[];
+const stelle=()=>{$('#seitenzahl').textContent=`Seite ${nr+1} von ${bilder.length}`;$('#davor').disabled=!nr;$('#danach').disabled=nr===bilder.length-1;$('#gross').disabled=!!leiste.children[nr].dataset.fehlt};
+const zu=(i,b)=>{nr=Math.max(0,Math.min(i,bilder.length-1));leiste.scrollTo({left:nr*weite(),behavior:b||'auto'});stelle()};
+const netz=()=>{if(!$('#dateien'))return;const da=navigator.onLine!==false,h=$('#hinweis');if(da&&$('[data-fehlt]'))return vorschau();h.hidden=da;h.textContent=da?'':'Ausdrucken nicht verfügbar: Das Gerät ist offline.';m.querySelectorAll('#dateien a').forEach(a=>da?a.href=a.dataset.pdf:a.removeAttribute('href'))};
+function vorschau(){if(!DRUCKORT)return;const s=saetze(K.fassung),falz=K.bogen==='Falzbogen';bilder=s.flatMap(d=>Array.from({length:d.seiten},(_,i)=>`${DRUCKORT}vorschau/${d.datei}-${i+1}.webp`));
+leiste.innerHTML=bilder.map((b,i)=>`<div class="blattbild${falz?' quer':''}"><img src="${b}" loading="lazy" alt="Druckseite ${i+1}"></div>`).join('');
+leiste.querySelectorAll('img').forEach((b,i)=>{b.onclick=e=>vergroessern(i,e.offsetX/b.offsetWidth,e.offsetY/b.offsetHeight);b.onerror=()=>{b.parentNode.dataset.fehlt=1;b.parentNode.innerHTML='<p>Vorschau nicht verfügbar: Das Bild konnte nicht geladen werden.</p>';stelle()}});
+$('#anleitung').textContent=falz?'In Originalgröße (100 %) drucken, jede Karte mit ihrer Rückseite ausschneiden und in der Mitte falten.':'In Originalgröße (100 %) beidseitig drucken, dabei an der langen Kante wenden.';
+$('#dateien').innerHTML=s.map(d=>`<a class="knopf voll" target="_blank" rel="noopener" data-pdf="${DRUCKORT}${d.datei}.pdf"><span>${s.length<2?'Karten':d.satz==='International'?'Internationale Karten':'Deutschsprachige Karten'} ausdrucken</span><small>PDF, ${d.seiten} Seiten A4, ${d.mb.toLocaleString('de-DE')} MB</small></a>`).join('');
+netz();zu(nr)}
+/* Vergrößerte Seite; x und y: angetippte Stelle als Anteil der Seite, sie steht danach in der Mitte */
+function vergroessern(i,x=0,y=0){const d=document.createElement('dialog');d.className='sicht';d.setAttribute('aria-label',`Seite ${i+1}`);
+d.innerHTML=`<div class="grossseite"><div class="kopf"><h3>Seite ${i+1} von ${bilder.length}</h3><button id="zu">Schließen</button></div><div class="lupe" tabindex="0"><img src="${bilder[i]}" alt="Druckseite ${i+1}"></div></div>`;
+const l=d.querySelector('.lupe'),b=l.firstElementChild,mitte=()=>l.scrollTo(x*b.offsetWidth-l.clientWidth/2,y*b.offsetHeight-l.clientHeight/2);
+d.querySelector('#zu').onclick=()=>d.close();d.onclose=()=>d.remove();document.body.append(d);d.showModal();b.decode().then(mitte,()=>{})}
+if(DRUCKORT){leiste.onscroll=()=>{const i=Math.round(leiste.scrollLeft/weite());if(i!==nr&&i<bilder.length){nr=i;stelle()}};const sanft=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+an('#davor',()=>zu(nr-1,sanft));an('#danach',()=>zu(nr+1,sanft));an('#gross',()=>vergroessern(nr));window.ononline=window.onoffline=netz}
+horchen();vorschau();rechnen()}
 holen();start();
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
