@@ -1,0 +1,147 @@
+@font-face{font-family:Archivo;font-weight:400 700;src:url(schrift/archivo.woff2)}
+@font-face{font-family:Bowlby;src:url(schrift/bowlby.woff2)}
+/* Design „Plakat“. Grundmaß u: Abstände sind Vielfache von u, ein Radius für alle Flächen, eine linke Kante. */
+:root{--u:8px;--tinte:#161214;--papier:#fff7e8;--gelb:#ffc62e;--gelb2:#ffb000;--r:8px;--rand:24px;--strahlen:repeating-conic-gradient(var(--gelb) 0deg 7.5deg,var(--gelb2) 7.5deg 15deg)}
+*{box-sizing:border-box;margin:0}
+html{background:var(--gelb);color:var(--tinte);font:400 17px/24px Archivo,Arial,sans-serif;-webkit-text-size-adjust:100%}
+html{overflow:hidden auto}
+body{min-height:100dvh;overflow:clip}
+body.strahl::before{content:"";position:fixed;z-index:-1;left:50%;top:45%;width:250vmax;height:250vmax;transform:translate(-50%,-50%);background:var(--strahlen)}
+main,.blattseite{max-width:432px;min-height:100dvh;margin:0 auto;padding:var(--rand);display:flex;flex-direction:column;gap:calc(var(--u)*2)}
+[hidden]{display:none!important}
+h1{font:400 min(12.3vw,48px)/1.084 Bowlby,"Arial Black",sans-serif;letter-spacing:-.02em;margin-left:-3px}
+h2{font:400 28px/36px Bowlby,"Arial Black",sans-serif}
+h3{font-weight:700;font-size:17px;line-height:24px}
+p,li{max-width:60ch}
+a{color:inherit;text-underline-offset:3px}
+.klein{font-size:15px;line-height:20px}
+.unten{margin-top:auto;display:grid;gap:var(--u)}
+button,input,select{font:700 17px/24px Archivo,Arial,sans-serif;border-radius:var(--r);min-height:56px;width:100%;padding:0 calc(var(--u)*2.5);border:2px solid var(--tinte);background:none;color:inherit;text-align:left;cursor:pointer}
+button.voll{background:var(--tinte);color:var(--papier)}
+.tafel button.voll{background:var(--gelb);color:var(--tinte);border-color:var(--gelb)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.kopf{display:flex;justify-content:space-between;align-items:center;height:44px;gap:calc(var(--u)*2)}
+.kopf button{width:auto;min-height:44px;padding:0;border:0;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.zeit{display:flex;justify-content:space-between;font-weight:600;font-variant-numeric:tabular-nums}
+/* Karte scannen */
+.sucher{position:relative;aspect-ratio:1;background:var(--tinte);color:var(--papier);border-radius:var(--r);overflow:hidden;display:grid;place-items:center;text-align:center}
+.sucher video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sucher p{padding:var(--rand)}
+.code{display:grid;grid-template-columns:1fr auto;gap:var(--u)}
+.code input{text-transform:uppercase;letter-spacing:.12em;min-width:0;background:var(--papier)}
+.code input::placeholder{letter-spacing:0;text-transform:none;font-weight:400;color:#6b6257;opacity:1}
+.code button{width:auto}
+/* Aufnahme: Tonspur als Strahlenkranz, der gespielte Teil ist schwarz */
+.kranz{position:relative;align-self:center;margin:auto calc(var(--rand)*-1);width:min(100% + var(--rand)*2,100dvh - 288px);min-width:264px;aspect-ratio:1}
+/* Platz für den Satz zum Umdrehen, damit die Ansicht auch auf kleinen Telefonen ohne Scrollen passt */
+.kranz:has(~#liegt:not([hidden])){width:min(100% + var(--rand)*2,100dvh - 368px);min-width:200px}
+.kranz::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:300vmax;height:300vmax;transform:translate(-50%,-50%);background:var(--strahlen);pointer-events:none}
+.kranz svg.ring{display:block;width:100%;height:100%;fill:var(--papier)} .ring .an{fill:var(--tinte)}
+.kranz button{position:absolute;left:21.8%;top:21.8%;width:56.4%;height:56.4%;border:0;border-radius:50%;background:var(--tinte);color:var(--gelb);display:grid;place-items:center;padding:0}
+.kranz button svg{width:38%;height:38%;fill:currentColor}
+/* Auflösung */
+.jahr{font:400 min(26.6vw,104px)/84px Bowlby,"Arial Black",sans-serif;letter-spacing:-.03em;margin-top:-4px;white-space:nowrap;position:relative;z-index:1;font-variant-numeric:lining-nums}
+.buehne{position:relative;height:264px;margin:-10px calc(var(--rand)*-1) -16px;overflow:hidden}
+.buehne>*{position:absolute;left:50%;transform:translateX(-50%)}
+.buehne .ring{width:410px;height:410px;top:-50px;fill:var(--papier)}
+.buehne .kreis{width:216px;height:216px;top:47px;border-radius:50%;background:var(--gelb)}
+.buehne img{width:300px;height:342px;top:-5px}
+.buehne.gerade{height:234px}.buehne.gerade .welle{width:calc(100% - var(--rand)*2);height:168px;top:32px;fill:var(--papier)}.buehne.gerade img{width:292px;height:332px;top:-9px}
+.tafel{flex:1;display:flex;flex-direction:column;gap:12px;margin:0 calc(var(--rand)*-1) calc(var(--rand)*-1);padding:20px var(--rand) var(--rand);background:var(--tinte);color:var(--papier);box-shadow:0 0 0 100vmax var(--tinte);clip-path:inset(0 -100vmax)}
+.tafel .rolle{font-weight:700;font-size:15px;line-height:20px}
+.tafel .unten{padding-top:12px}
+dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:4px 16px}dt{font-weight:700}dd{margin:0;overflow-wrap:anywhere}
+.ein{font-weight:700;color:var(--gelb)}
+/* Ohne Pappkarten: Zeitreihe */
+.klebt{position:sticky;top:0;background:var(--gelb);z-index:2;display:grid;gap:calc(var(--u)*2);margin:0 calc(var(--rand)*-1);padding:var(--u) var(--rand)}
+.klebt button,.hoerer{display:flex;align-items:center;gap:calc(var(--u)*2);height:72px;color:var(--gelb)}.klebt button>svg,.hoerer>svg{width:28px;height:28px;flex:none;fill:currentColor}
+.klebt .welle,.hoerer .welle{width:auto;flex:1;min-width:0;height:44px;fill:#7d7468}.klebt .welle .an,.hoerer .welle .an{fill:var(--gelb)}
+.reihe{display:grid;gap:var(--u);list-style:none;padding:0}
+.karte{position:relative;height:72px;border-radius:var(--r);overflow:hidden;padding:7px 16px 0}
+.karte b{display:block;font:400 32px/34px Bowlby,"Arial Black",sans-serif}
+.karte span{display:block;margin-top:2px;font-weight:600;font-size:14px;line-height:20px;white-space:nowrap}
+.karte i{position:absolute;right:0;top:0;width:96px;height:72px;background:var(--papier);overflow:hidden}.karte img{position:absolute;left:7px;top:-2px;width:82px;height:94px}.karte.knapp img{left:3px;width:90px;height:102px}
+.platz{border-style:dashed;min-height:44px;font-size:16px;line-height:20px;padding:0 calc(var(--u)*2);display:block}
+.text{display:grid;gap:calc(var(--u)*2)}.text h2{font:700 20px/24px Archivo,Arial,sans-serif;margin-top:var(--u)}.text ol,.text ul{padding-left:var(--rand);display:grid;gap:var(--u)}
+.quelle{border-top:2px solid var(--tinte);padding-top:calc(var(--u)*2);display:grid;gap:var(--u)}.quelle .ein{color:inherit}.quelle dl{grid-template-columns:104px minmax(0,1fr)}
+h1{overflow-wrap:anywhere}
+.kopf h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kopf button{flex:none}
+/* Ohne Pappkarten: Einstellungen */
+fieldset{border:0;padding:0;min-width:0;display:grid;gap:var(--u)}
+legend{font-weight:700;padding:0;margin-bottom:var(--u)}
+.anzahl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--u)}
+.anzahl button{padding:0;text-align:center}
+.wahl{display:grid;gap:var(--u)}.wahl.zwei{grid-template-columns:repeat(2,minmax(0,1fr))}.wahl.drei{grid-template-columns:repeat(3,minmax(0,1fr))}
+.abschnitt{font:700 20px/24px Archivo,Arial,sans-serif;margin-top:var(--u)}
+.wahl button{min-height:44px;font-size:16px;line-height:20px;padding:0 calc(var(--u)*2)}
+.anzahl [aria-pressed=true],.wahl [aria-pressed=true]{background:var(--tinte);color:var(--papier)}
+.namen input{background:var(--papier);min-width:0}
+.namen input::placeholder{font-weight:400;color:#6b6257;opacity:1}
+/* Eingeordnete Karte erneut ansehen */
+.auf{position:absolute;inset:0;min-height:0;padding:0;border:0}.auf:focus-visible{outline-offset:-3px}
+.auf svg{position:absolute;right:0;bottom:0;width:24px;height:24px;padding:6px;background:var(--tinte);fill:var(--gelb);border-top-left-radius:var(--r)}.klein-karte .auf svg{bottom:42px}
+.sicht{width:100%;max-width:none;height:100dvh;max-height:none;padding:0;border:0;background:var(--gelb);color:inherit;overflow:hidden auto;overscroll-behavior:contain}
+.sicht .hoerer{color:var(--gelb)}
+.sicht .wende{width:min(100%,(100dvh - 268px)*63/88);cursor:pointer}.sicht .blatt{animation:none}.sicht .blatt.zu{transform:none}
+@media(max-height:600px){.sicht .hoerer{height:56px}.sicht .wende{min-width:224px}}
+/* Kartenstand aller Personen */
+.stand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--u);list-style:none;padding:0}
+.stand li{display:flex;justify-content:space-between;gap:4px;border:2px solid currentColor;border-radius:var(--r);padding:4px var(--u);font-size:15px;line-height:20px;font-variant-numeric:tabular-nums}
+.stand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stand li:has(small){flex-wrap:wrap}.stand li:has(small) span{flex:1;min-width:0}.stand small{flex:0 0 100%;font-weight:400;font-size:13px;line-height:16px}
+.zeit button{width:auto;min-height:44px;margin:-12px 0;padding:0;border:0;font-size:inherit;line-height:20px;text-decoration:underline;text-underline-offset:3px}
+.stand [aria-current]{background:var(--papier);color:var(--tinte);border-color:var(--tinte);font-weight:700}
+/* Zug */
+.karte small,.klein-karte small{font:600 14px/20px Archivo,Arial,sans-serif;letter-spacing:0;margin-left:2px;white-space:nowrap}
+.platz[aria-pressed=true]{background:var(--papier);border-style:solid}
+.karte span{overflow:hidden;text-overflow:ellipsis}
+.karte.mit span{padding-right:88px}
+.fuss{position:sticky;bottom:0;z-index:2;margin:auto calc(var(--rand)*-1) calc(var(--rand)*-1);padding:var(--u) var(--rand) var(--rand);background:var(--gelb);display:grid;gap:var(--u)}
+/* Ergebnis */
+.rang{list-style:none;padding:0;border-top:2px solid var(--tinte)}
+.rang li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;padding:12px 0;border-bottom:2px solid var(--tinte);font-weight:700;font-variant-numeric:tabular-nums;max-width:none}
+.rang span{overflow-wrap:anywhere}
+/* Auflösung: Karte dreht sich um. Alle Maße im Bild sind Anteile der Kartenhöhe, damit sie bei jeder Breite gleich sitzen. */
+.wende{align-self:flex-start;width:min(100%,(100dvh - 180px)*63/88);min-width:240px;aspect-ratio:63/88;perspective:1200px;flex:none}
+.blatt{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateY(180deg)}
+.seite{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;border:2px solid var(--tinte);border-radius:var(--r);-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.hinten{transform:rotateY(180deg);padding-top:16px}
+.seite .band{position:relative;flex:none;background:var(--tinte);color:var(--papier);padding:12px 16px 16px}
+.seite h2{font-size:24px;line-height:28px}.seite .rolle{font-weight:700;font-size:15px;line-height:20px;margin-top:4px}.seite .ein{font-size:14px;line-height:18px;margin-top:8px}
+.seite .jahr{flex:none;font-size:min(22vw,88px);line-height:.8;margin-top:0;padding:0 16px}
+.seite .buehne{flex:1;min-height:0;height:auto;margin:0}
+.seite .buehne .ring{height:155%;width:auto;aspect-ratio:1;top:-19%}
+.seite .buehne .kreis{height:82%;width:auto;aspect-ratio:1;top:18%}
+.seite .buehne img{height:130%;width:auto;top:-1.5%}
+.seite .buehne.gerade .welle{width:calc(100% - 32px);height:72%;top:14%}
+.seite .buehne.gerade img{height:142%;width:auto;top:-4%}
+.vorn .feld{flex:1;display:grid;place-items:center;background:var(--strahlen)}
+.vorn .rahmen{width:78%;aspect-ratio:1;border-radius:var(--r);background:var(--tinte);display:grid;place-items:center}
+.vorn .rahmen .welle{width:80%;height:50%;fill:var(--gelb)}
+.vorn .titel{font:400 24px/28px Bowlby,"Arial Black",sans-serif;color:var(--gelb)}
+.angaben{display:grid;gap:calc(var(--u)*2)}
+/* Ergebnis: gewonnene Karten */
+.ausgelegt{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--u)}
+.klein-karte{position:relative;height:116px;border:2px solid var(--tinte);border-radius:var(--r);overflow:hidden}
+.klein-karte b{position:absolute;left:10px;top:8px;font:400 26px/28px Bowlby,"Arial Black",sans-serif}
+.klein-karte small{display:block;margin-left:0}
+.klein-karte img{position:absolute;right:-8px;top:-2px;width:90px;height:102px}
+.klein-karte span{position:absolute;left:0;right:0;bottom:0;height:42px;padding:0 10px;display:flex;align-items:center;background:var(--tinte);color:var(--papier);font-weight:600;font-size:13px;line-height:16px}
+@media(prefers-reduced-motion:no-preference){
+.sicht .blatt{transition:transform .6s cubic-bezier(.4,0,.2,1)}
+.blatt{animation:wenden .7s .4s cubic-bezier(.4,0,.2,1) both}@keyframes wenden{from{transform:rotateY(0)}}
+.danach{animation:zeigen .2s 1s both}@keyframes zeigen{from{opacity:0;visibility:hidden}}
+.klein-karte{animation:auslegen .35s calc(.3s + var(--i)*.16s) ease-out both}@keyframes auslegen{from{opacity:0;transform:translateY(48px) rotate(-6deg)}}}
+/* Schmale Telefone: Hinweis im Codefeld und lange Namen passen ganz hinein */
+@media(max-width:374px){.code input,.code button{padding:0 12px}.code input::placeholder{font-size:15px}
+.kopf{gap:var(--u)}.kopf h3{font-size:15px}.kopf button{font-size:15px}.stand li{font-size:14px;padding:4px 6px}
+.karte{display:flex;flex-direction:column;justify-content:center;padding:0 16px}.karte b{line-height:32px}.karte span{font-size:13px;line-height:15px;white-space:normal}}
+/* Druckkosten */
+.felder{display:grid;gap:calc(var(--u)*2)}.felder label{display:grid;gap:4px;font-weight:700;font-size:15px;line-height:20px}
+.felder input,.felder select{background:var(--papier);font-weight:400;cursor:auto}
+select{appearance:none;background:var(--papier) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 9l7 7 7-7' fill='none' stroke='%23161214' stroke-width='3'/%3E%3C/svg%3E") no-repeat right 16px center/20px!important;padding-right:48px}
+#ergebnis{display:grid;gap:var(--u);border-top:2px solid var(--tinte);padding-top:calc(var(--u)*2)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}table{font-size:15px;line-height:20px}th,td{text-align:right;padding:var(--u) 0 var(--u) var(--u);border-bottom:1px solid var(--tinte)}th:first-child{text-align:left;padding-left:0}
+@media(prefers-reduced-motion:no-preference){main.farbe{animation:auf .25s ease-out}@keyframes auf{from{opacity:.3}}}
