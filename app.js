@@ -1,8 +1,14 @@
 'use strict';
 /* STAPEL (karten.js): {zeiten:[{name,ab,bis,farbe}], regeln, karten:[…]}. HISTORISCH und RADIKAL (auswahl.js): Kartencodes für die Auswahl der Reden. */
-const ZIEL=10,MAX=6,FEHLER=12,ABLAGE='historische-reden';
+const ZIEL=10,MAX=6,FEHLER=12,CHIPS=2,CHIPS_MAX=5,ABLAGE='historische-reden';
 const m=document.getElementById('m'),ton=new Audio();ton.preload='auto';
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg>',PAUSE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>';
+/* Zeichen, 24 x 24, volle Flächen */
+const bildzeichen=(d,c='')=>`<svg${c&&` class="${c}"`} viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
+const HAUS=bildzeichen('M12 2L1 12h3v9h6v-6h4v6h6v-9h3z'),PLUS=bildzeichen('M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z'),HAKEN=bildzeichen('M9 20L1 12l3-3 5 5L20 3l3 3z','haken'),VOR=bildzeichen('M7 2l10 10L7 22l-3-3 7-7-7-7z','vor'),
+QR=bildzeichen('M2 2h8v8H2zm3 3v2h2V5zM14 2h8v8h-8zm3 3v2h2V5zM2 14h8v8H2zm3 3v2h2v-2zM14 14h3v3h-3zM19 14h3v3h-3zM14 19h3v3h-3zM19 19h3v3h-3z'),INFO=bildzeichen('M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm-1.7 17.5h3.4v-8h-3.4zM12 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'),
+LISTE=bildzeichen('M2 4h3v3H2zM8 4h14v3H8zM2 10.5h3v3H2zM8 10.5h14v3H8zM2 17h3v3H2zM8 17h14v3H8z'),ZITAT=bildzeichen('M2 4h9v9l-4 7H3l3-7H2zM13 4h9v9l-4 7h-4l3-7h-4z'),DRUCKER=bildzeichen('M6 1h12v6H6zM2 8h20v10h-4v-4H6v4H2zM8 16h8v7H8z');
+const CHIP='<svg class="chip" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#161214"/><circle cx="20" cy="20" r="17" fill="#ee4b5e"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#fff7e8" stroke-width="5" stroke-dasharray="5.7 5.690"/><circle cx="20" cy="20" r="10" fill="#fff7e8" stroke="#161214" stroke-width="2"/><circle cx="20" cy="20" r="5" fill="#ee4b5e"/></svg>';
 const nach=Object.fromEntries(STAPEL.karten.map(k=>[k.id,k]));
 const farbe=j=>(STAPEL.zeiten.find(z=>j<=z.bis)||STAPEL.zeiten.at(-1)).farbe;
 const sek=s=>`${Math.max(0,Math.ceil(s))} s`;
@@ -12,18 +18,19 @@ let strom=null,lauf=0,leser=false,zuletzt='';
 function kameraAus(){lauf++;if(strom){strom.getTracks().forEach(t=>t.stop());strom=null}}
 function seite(html,grund,strahl){kameraAus();m.className=grund?'farbe':'';document.body.className=strahl?'strahl':'';document.documentElement.style.background=grund||'';document.querySelector('meta[name=theme-color]').content=grund||'#ffc62e';m.innerHTML=html;scrollTo(0,0);an('#zurueck',start)}
 const $=s=>m.querySelector(s);const an=(s,f)=>{const e=$(s);if(e)e.onclick=f};
-const kopf=t=>`<div class="kopf"><h3>${esc(t)}</h3><button id="zurueck">Startseite</button></div>`;
+const kopf=t=>`<div class="kopf"><h3>${esc(t)}</h3><button id="zurueck">${HAUS}<span>Startseite</span></button></div>`;
 function halt(){ton.pause();ton.onended=ton.ontimeupdate=ton.onplay=ton.onpause=ton.onerror=null;lage.bei=null;wach(false)}
 const karten=n=>`${n} ${n===1?'Karte':'Karten'}`;
 
 /* Spielstand S (ohne Pappkarten): {namen, reihen:[[id]], stapel:[id], dran, k: laufende Aufnahme oder null, ende, lang: 10 Karten sind mit der Auswahl nicht erreichbar, genau, umdrehen,
-   endlos: kein Ziel von 10 Karten, grenze: Höchstzahl der Fehler je Person (0 = keine), fehler: [Zahl je Person], hand: über „Spiel beenden“ beendet, k bleibt für die Fortsetzung}
+   endlos: kein Ziel von 10 Karten, grenze: Höchstzahl der Fehler je Person (0 = keine), fehler: [Zahl je Person], hand: über „Spiel beenden“ beendet, k bleibt für die Fortsetzung,
+   chips: [Zahl je Person] oder null ohne Chips}
    wahl: letzte Einstellungen; umdrehen gilt getrennt für das Spiel mit Pappkarten (pappe) und ohne (ohne). */
 const ALLE={de:false,ohne:[],bt:true,hist:false,gruppe:''};
-let S=null,wahl={zahl:2,namen:[],filter:ALLE,genau:'Jahr',endlos:false,grenze:0,umdrehen:{pappe:true,ohne:false}};
+let S=null,wahl={zahl:2,namen:[],filter:ALLE,genau:'Jahr',endlos:false,grenze:0,chips:false,umdrehen:{pappe:true,ohne:false}};
 function sichern(){try{localStorage.setItem(ABLAGE,JSON.stringify({S,wahl}))}catch(e){}}
 function holen(){try{const d=JSON.parse(localStorage.getItem(ABLAGE));if(!d)return;if(d.wahl)wahl={...wahl,...d.wahl,filter:{...ALLE,...d.wahl.filter},umdrehen:{...wahl.umdrehen,...d.wahl.umdrehen}};
-if(d.S&&d.S.reihen.flat().every(i=>nach[i])){S={endlos:false,grenze:0,fehler:d.S.namen.map(()=>0),hand:false,...d.S};S.stapel=S.stapel.filter(i=>nach[i]);if(!nach[S.k])S.k=null}}catch(e){}}
+if(d.S&&d.S.reihen.flat().every(i=>nach[i])){S={endlos:false,grenze:0,fehler:d.S.namen.map(()=>0),hand:false,chips:null,...d.S};S.stapel=S.stapel.filter(i=>nach[i]);if(!nach[S.k])S.k=null}}catch(e){}}
 
 /* Lage des Telefons: 1 = Bildschirm oben, -1 = Bildschirm unten. unten wechselt erst unter -0,85 und über -0,5, damit die Lage nicht flattert.
    grund: null = noch nicht geprüft oder verfügbar, sonst der Grund der Sperre. */
@@ -48,8 +55,24 @@ b.forEach(x=>x.onclick=()=>{wahl.umdrehen[art]=!!x.dataset.u;sichern();zeig();if
 
 function start(){halt();zuletzt='';const j=STAPEL.karten.map(k=>k.jahr),laeuft=S&&!S.ende;
 seite(`<h1>Historische Reden</h1><p>${STAPEL.karten.length} Tonaufnahmen von ${Math.min(...j)} bis ${Math.max(...j)}. Jede Aufnahme wird nach ihrem Jahr in eine Zeitreihe gelegt.</p>
-<div class="unten">${laeuft?'<button class="voll" id="fort">Spiel fortsetzen</button>':''}<button${laeuft?'':' class="voll"'} id="neu">Spielen</button><button id="pappe">Mit Pappkarten spielen</button><button id="regeln">Spielregeln</button><button id="quellen">Quellen (verrät Lösungen)</button><button id="drucken">Karten drucken</button></div>`,'',true);
-an('#fort',zug);an('#pappe',()=>{tonFrei();scannen()});an('#neu',neu);an('#regeln',()=>regeln(!!laeuft));an('#quellen',quellen);an('#drucken',drucken)}
+<div class="unten">${laeuft?`<button class="voll mitbild" id="fort">${PLAY}<span>Spiel fortsetzen</span></button>`:''}<button class="mitbild${laeuft?'':' voll'}" id="neu">${PLAY}<span>Spielen</span></button><button class="mitbild" id="pappe">${QR}<span>Mit Pappkarten spielen</span></button></div>
+<ul class="menue">${[['einf',INFO,'Einführung'],['regeln',LISTE,'Spielregeln'],['quellen',ZITAT,'Quellen (verrät Lösungen)'],['drucken',DRUCKER,'Karten drucken']].map(([id,z,t])=>`<li><button id="${id}">${z}<span>${t}</span>${VOR}</button></li>`).join('')}</ul>`,'',true);
+an('#fort',zug);an('#pappe',()=>{tonFrei();scannen()});an('#neu',neu);an('#einf',()=>einfuehrung());an('#regeln',()=>regeln(!!laeuft));an('#quellen',quellen);an('#drucken',drucken)}
+
+/* Einführung: erscheint beim ersten Öffnen von selbst, danach über das Hauptmenü. Die Musterkarten zeigen keine Rede aus dem Stapel, damit sie keine Lösung verraten. */
+const MUSTERKRANZ='<svg class="mkranz" viewBox="-67 -67 134 134" aria-hidden="true">'+Array.from({length:48},(_,i)=>{const h=[19,8,14,8][i%4];return `<rect x="-1.3" y="${-40-h}" width="2.6" height="${2+h}" rx="1.3" fill="#fff7e8" transform="rotate(${i*7.5})"/>`}).join('')+'</svg>';
+const MIKROFON='<svg class="mikro" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="#161214" stroke-width="4" stroke-linecap="round"><path d="M11 22v2a13 13 0 0 0 26 0v-2M24 37v7M15 45h18"/></g><rect x="16" y="3" width="16" height="28" rx="8" fill="#161214"/><path d="M17 12h14M17 18h14" stroke="#ffc62e" stroke-width="2.5"/></svg>';
+const muster=j=>`<li style="background:${farbe(j)}"><b>${j}</b><div>${MUSTERKRANZ}<i></i>${MIKROFON}</div></li>`,skizze=i=>`<svg viewBox="0 0 240 160" aria-hidden="true">${i}</svg>`;
+const SCHRITTE=[
+['Reden nach Jahr ordnen',`Eine Aufnahme läuft und kommt nach ihrem Jahr an die richtige Stelle der eigenen Zeitreihe. Wer zuerst ${karten(ZIEL)} hat, gewinnt.`,()=>`<ol class="muster">${muster(1925)}<li class="luecke"><b>?</b></li>${muster(1995)}</ol>`],
+['Mit oder ohne Pappkarten',`„Spielen“ braucht keine Pappkarten: Die App wählt die Reden, für 1 bis ${MAX} Personen. „Mit Pappkarten spielen“ liest den QR-Code gedruckter Karten.`,()=>skizze('<g stroke="#161214" stroke-width="5" stroke-linejoin="round"><rect x="24" y="24" width="80" height="112" rx="8" fill="#ffc62e"/><path d="M24 104h80v24q0 8-8 8H32q-8 0-8-8z" fill="#161214"/><rect x="146" y="12" width="70" height="136" rx="12" fill="#161214"/></g><rect x="37" y="37" width="54" height="54" rx="4" fill="#fff"/><path d="M42 42h16v16H42zM70 42h16v16H70zM42 70h16v16H42zM64 64h8v8h-8zM76 68h10v6H76zM66 78h8v8h-8zM78 80h8v6h-8z" fill="#161214"/><path d="M47 47h6v6h-6zM75 47h6v6h-6zM47 75h6v6h-6z" fill="#fff"/><rect x="152" y="24" width="58" height="108" rx="4" fill="#fff7e8"/><g fill="none" stroke="#161214" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M160 62V52h10M192 52h10v10M202 92v10h-10M170 102h-10V92M168 77h26"/></g>')],
+['Spiel einstellen',`Nach „Spielen“ sind Personen, Ziel, Höchstzahl der Fehler, Genauigkeit und die Auswahl der Reden einstellbar. Voreingestellt sind ${karten(ZIEL)} als Ziel und alle ${STAPEL.karten.length} Reden.`,()=>skizze(STAPEL.zeiten.map((z,i)=>`<g transform="translate(${i%2*108+16} ${(i>>1)*48+10})"><rect x="2.5" y="2.5" width="95" height="35" rx="8" fill="${z.farbe}" stroke="#161214" stroke-width="5"/><path d="M16 20l7 7 13-14M48 20h34" fill="none" stroke="#161214" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>`).join(''))],
+['Aufnahme hören','Mit Pappkarten läuft die Aufnahme, solange das Telefon mit dem Bildschirm nach unten liegt. Ohne Pappkarten startet sie sofort. Beides ist umstellbar.',()=>skizze('<g stroke="#161214" stroke-width="5" stroke-linejoin="round"><rect x="22" y="20" width="66" height="120" rx="12" fill="#161214"/><rect x="152" y="20" width="66" height="120" rx="12" fill="#fff7e8"/></g><rect x="28" y="32" width="54" height="94" rx="4" fill="#fff7e8"/><circle cx="55" cy="79" r="20" fill="#161214"/><path d="M49 68v22l18-11z" fill="#ffc62e"/><circle cx="168" cy="37" r="6" fill="#161214"/><path d="M100 66q20-18 38 0M140 52v16h-16M166 82v16M176 74v32M186 80v20M196 70v40M206 84v12" fill="none" stroke="#161214" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')],
+['Einordnen und auflösen','Zuerst eine Stelle in der Zeitreihe wählen, danach „Auflösung zeigen“ drücken. Die Karte dreht sich um und zeigt Jahr und Person. Richtig eingeordnete Karten bleiben in der Zeitreihe.',()=>`<ol class="muster">${muster(1925)}${muster(1961)}${muster(1995)}</ol>`],
+['Chips einsetzen',`Chips sind ab 2 Personen einschaltbar. Jede Person beginnt mit ${CHIPS} Chips. 1 Chip überspringt die eigene Aufnahme oder setzt im Zug einer anderen Person auf eine andere Stelle. Wer im eigenen Zug richtig nennt, wer spricht, gewinnt 1 Chip.`,()=>`<div class="gross">${CHIP.repeat(CHIPS)}</div>`]];
+function einfuehrung(i=0){halt();const [t,x,b]=SCHRITTE[i],ende=i===SCHRITTE.length-1;try{localStorage.setItem('einfuehrung','1')}catch(e){}
+seite(`${kopf('Einführung')}<div class="schau">${b()}</div><div class="schritt"><p class="klein">Schritt ${i+1} von ${SCHRITTE.length}</p><h2>${t}</h2><p>${x}</p></div><div class="unten paar"><button id="davor"${i?'':' disabled'}>Zurück</button><button class="voll" id="danach">${ende?'Fertig':'Weiter'}</button></div>`);
+an('#davor',()=>einfuehrung(i-1));an('#danach',()=>ende?start():einfuehrung(i+1))}
 
 /* Mit Pappkarten */
 function codeAus(t){const x=String(t).trim().toUpperCase().match(/^(?:REDE-)?([A-Z0-9]{4})$/);return x&&x[1]}
@@ -118,10 +141,11 @@ function neu(){halt();const namen=()=>Array.from({length:wahl.zahl},(_,i)=>(wahl
 seite(`${kopf('Ohne Pappkarten')}${S&&!S.ende?'<p>Der Start beendet das laufende Spiel.</p>':''}<fieldset><legend>Zahl der Personen</legend><div class="anzahl">${Array.from({length:MAX},(_,i)=>`<button data-n="${i+1}">${i+1}</button>`).join('')}</div></fieldset>
 <fieldset class="namen"><legend>Namen in Spielreihenfolge</legend>${Array.from({length:MAX},(_,i)=>`<input id="name${i}" aria-label="Name von Person ${i+1}" placeholder="Person ${i+1}" maxlength="12" autocomplete="off" spellcheck="false" value="${esc(wahl.namen[i]||'')}">`).join('')}</fieldset>
 <h2 class="abschnitt">Einstellungen</h2><fieldset><legend>Ziel</legend><div class="wahl zwei"><button data-z="">${karten(ZIEL)}</button><button data-z="1">Endlos-Modus</button></div></fieldset>
-<fieldset><legend>Höchstzahl der Fehler je Person</legend><div class="wahl"><button data-f="0">Keine Höchstzahl</button></div><div class="anzahl">${Array.from({length:FEHLER},(_,i)=>`<button data-f="${i+1}">${i+1}</button>`).join('')}</div></fieldset>
+<fieldset><legend>Höchstzahl der Fehler je Person</legend><select id="grenze" aria-label="Höchstzahl der Fehler je Person"><option value="0">Keine Höchstzahl</option>${Array.from({length:FEHLER},(_,i)=>`<option>${i+1}</option>`).join('')}</select></fieldset>
+<fieldset><legend>Chips</legend><div class="wahl zwei"><button data-c="1">Ein</button><button data-c="">Aus</button></div></fieldset>
 <fieldset><legend>Genauigkeit</legend><div class="wahl drei">${['Jahr','Monat','Tag'].map(g=>`<button data-g="${g}">${g}</button>`).join('')}</div></fieldset>
 ${STARTWAHL}
-${WAHLEN.map(([t,o],i)=>`<fieldset><legend>${t}</legend><div class="wahl${i===1?' zwei':''}">${o.map(([n],j)=>`<button data-w="${i},${j}">${esc(n)}</button>`).join('')}</div></fieldset>`).join('')}
+${WAHLEN.map(([t,o],i)=>`<fieldset><legend>${t}</legend><div class="wahl${i===1?' zwei':''}">${o.map(([n],j)=>i===1?`<button class="zeitraum" style="--f:${STAPEL.zeiten[j].farbe}" data-w="${i},${j}">${HAKEN}<span>${esc(n)}</span></button>`:`<button data-w="${i},${j}">${esc(n)}</button>`).join('')}</div></fieldset>`).join('')}
 <div class="fuss"><p id="hinweis" role="status"></p><button class="voll" id="los">Spiel starten</button></div>`);
 /* Was eine Option bewirkt: Zeiträume einzeln an oder ab, alle anderen ersetzen den Wert. */
 const F=()=>wahl.filter,knoepfe=[...m.querySelectorAll('[data-w]')].map(b=>{const [i,j]=b.dataset.w.split(',').map(Number);return{b,o:WAHLEN[i][1][j][1]}});
@@ -129,19 +153,19 @@ const aktiv=o=>typeof o==='string'?!F().ohne.includes(o):Object.entries(o).every
 /* Ausgegraut wird, was mit den übrigen Einstellungen keine Rede ergibt. */
 const leer=o=>typeof o==='string'?!reden({...F(),ohne:STAPEL.zeiten.map(z=>z.name).filter(n=>n!==o)}).length:!aktiv(o)&&!reden({...F(),...o}).length;
 const zeig=()=>{m.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===wahl.genau));const n=reden(F()).length,hoechst=Math.floor(n/2);
-m.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.z===wahl.endlos));m.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===wahl.grenze));
+m.querySelectorAll('[data-z]').forEach(b=>b.setAttribute('aria-pressed',!!b.dataset.z===wahl.endlos));$('#grenze').value=wahl.grenze;const chips=wahl.chips&&wahl.zahl>1;m.querySelectorAll('[data-c]').forEach(b=>{b.setAttribute('aria-pressed',!!b.dataset.c===chips);b.disabled=!!b.dataset.c&&wahl.zahl<2});
 m.querySelectorAll('[data-n]').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.n===wahl.zahl);b.disabled=+b.dataset.n>hoechst&&+b.dataset.n!==wahl.zahl});
 m.querySelectorAll('.namen input').forEach((e,i)=>e.hidden=i>=wahl.zahl);
 knoepfe.forEach(({b,o})=>{b.disabled=leer(o);b.setAttribute('aria-pressed',aktiv(o)&&!b.disabled)});
 const doppelt=new Set(namen().map(x=>x.toLowerCase())).size<wahl.zahl,zahl=`${n} ${n===1?'Rede':'Reden'}`;
 const grund=!n?'Die Auswahl enthält keine Reden.':wahl.zahl>hoechst?hoechst?`${zahl} reichen für höchstens ${hoechst} ${hoechst===1?'Person':'Personen'}.`:'1 Rede reicht nicht für ein Spiel.':doppelt?'Ein Name kommt mehrfach vor.':'';
 $('#los').disabled=!!grund;$('#hinweis').textContent=grund?`Start nicht verfügbar: ${grund}`:`Auswahl: ${zahl}${wahl.endlos&&wahl.zahl>1||!wahl.endlos&&n-wahl.zahl<ZIEL-1?'. Es gewinnt die längste Zeitreihe.':''}`;sichern()};
-m.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{wahl.endlos=!!b.dataset.z;zeig()});m.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{wahl.grenze=+b.dataset.f;zeig()});
+m.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{wahl.endlos=!!b.dataset.z;zeig()});$('#grenze').onchange=e=>{wahl.grenze=+e.target.value;zeig()};m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{wahl.chips=!!b.dataset.c;zeig()});
 m.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{wahl.zahl=+b.dataset.n;zeig()});
 m.querySelectorAll('.namen input').forEach((e,i)=>e.oninput=()=>{wahl.namen[i]=e.value;zeig()});
 knoepfe.forEach(({b,o})=>b.onclick=()=>{wahl.filter=typeof o!=='string'?{...F(),...o}:{...F(),ohne:aktiv(o)?[...F().ohne,o]:F().ohne.filter(x=>x!==o)};zeig()});
 m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{wahl.genau=b.dataset.g;zeig()});startwahl('ohne');
-an('#los',()=>{const s=mischen(reden(F()).map(k=>k.id)),n=namen();S={namen:n,reihen:n.map(()=>[s.pop()]),stapel:s,dran:0,k:null,ende:false,genau:wahl.genau,umdrehen:wahl.umdrehen.ohne,endlos:wahl.endlos,grenze:wahl.grenze,fehler:n.map(()=>0),hand:false};S.lang=s.length<ZIEL-1;zug()});zeig()}
+an('#los',()=>{const s=mischen(reden(F()).map(k=>k.id)),n=namen();S={namen:n,reihen:n.map(()=>[s.pop()]),stapel:s,dran:0,k:null,ende:false,genau:wahl.genau,umdrehen:wahl.umdrehen.ohne,endlos:wahl.endlos,grenze:wahl.grenze,fehler:n.map(()=>0),hand:false,chips:wahl.chips&&n.length>1?n.map(()=>CHIPS):null};S.lang=s.length<ZIEL-1;zug()});zeig()}
 
 /* Genauigkeit: Spanne in der Form JJJJMMTT; fehlt Monat oder Tag in der Angabe zur Aufnahme, reicht die Spanne über den ganzen Monat oder das ganze Jahr. Falsch ist nur, was sicher vertauscht ist. */
 const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],KURZ=['Jan.','Feb.','März','April','Mai','Juni','Juli','Aug.','Sept.','Okt.','Nov.','Dez.'];
@@ -170,27 +194,37 @@ q('#zu').onclick=()=>d.close();d.onclose=()=>{t.pause();d.remove()};document.bod
 const klein=(k,i)=>`<li class="klein-karte" style="background:${farbe(k.jahr)};--i:${i}">${jahr(k)}${foto(k)}<span>${esc(k.person)}</span>${auf(k)}</li>`;
 const zeile=k=>`<li class="karte${k.einordnung?' knapp':''}${k.bild?' mit':''}" style="background:${farbe(k.jahr)}">${jahr(k)}<span>${esc(k.person)}</span>${k.bild?`<i>${foto(k)}</i>`:''}${auf(k)}</li>`;
 const raus=i=>S.grenze>0&&S.fehler[i]>=S.grenze;
-const stand=wer=>`<ul class="stand" aria-label="Karten je Person">${S.namen.map((n,i)=>`<li${i===wer?' aria-current="true"':''}><span>${esc(n)}</span><b>${S.reihen[i].length}</b>${S.grenze?`<small>${raus(i)?'Ausgeschieden':`Fehler: ${S.fehler[i]} von ${S.grenze}`}</small>`:''}</li>`).join('')}</ul>`;
+const person=(i,chips)=>`<span>${esc(S.namen[i])}</span><b>${S.reihen[i].length}</b>${S.grenze||S.chips?`<small>${S.grenze?`<span>${raus(i)?'Ausgeschieden':`Fehler: ${S.fehler[i]} von ${S.grenze}`}</span>`:''}${S.chips?`<span class="vorrat" role="img" aria-label="${chips===1?'1 Chip':chips+' Chips'}">${CHIP}${chips}</span>`:''}</small>`:''}`;
+const stand=wer=>`<ul class="stand" aria-label="Karten je Person">${S.namen.map((n,i)=>`<li${i===wer?' aria-current="true"':''}>${person(i,S.chips?.[i])}</li>`).join('')}</ul>`;
 
-function zug(){const umdrehen=S.umdrehen&&!lage.grund;if(!S.k)S.k=S.stapel.pop();sichern();const k=nach[S.k],r=S.reihen[S.dran].map(i=>nach[i]);let platz=null;laden(k);
-const knopf=i=>`<li><button class="platz" aria-pressed="false" data-i="${i}">${!i?'Früher einordnen':i===r.length?'Später einordnen':'Hier einordnen'}</button></li>`;
-seite(`${kopf(`${S.namen[S.dran]} ist am Zug`)}${stand(S.dran)}<div class="zeit klein">${S.endlos?'<button id="beenden">Spiel beenden</button>':`<span>Ziel: ${S.lang?'längste Zeitreihe':karten(ZIEL)}</span>`}<span>Stapel: ${karten(S.stapel.length)}</span></div>
-<div class="klebt"><button id="spiel" class="voll">${PLAY}${welle(k,'spur')}</button></div>${LIEGT}<p id="hinweis" role="status" hidden></p><button class="voll" id="ersatz" hidden>Andere Aufnahme laden</button>
+function zug(){const umdrehen=S.umdrehen&&!lage.grund;if(!S.k)S.k=S.stapel.pop();sichern();const k=nach[S.k],r=S.reihen[S.dran].map(i=>nach[i]),mit=S.chips;laden(k);
+/* gesetzt: [Stelle, Person] in der Reihenfolge des Setzens; zuerst wählt die Person am Zug, danach können andere mit je 1 Chip eine andere Stelle wählen. wer: Person, die gerade wählt. Chips werden erst mit der Auflösung abgezogen. */
+const gesetzt=[],von=i=>gesetzt.find(w=>w[1]===i),auf=i=>gesetzt.find(w=>w[0]===i);let wer=S.dran;
+const knopf=i=>`<li><button class="platz" aria-pressed="false" data-i="${i}"></button></li>`;
+seite(`${kopf(`${S.namen[S.dran]} ist am Zug`)}${mit?'':stand(S.dran)}<div class="zeit klein">${S.endlos?'<button id="beenden">Spiel beenden</button>':`<span>Ziel: ${S.lang?'längste Zeitreihe':karten(ZIEL)}</span>`}<span>Stapel: ${karten(S.stapel.length)}</span></div>
+<div class="klebt"><button id="spiel" class="voll">${PLAY}${welle(k,'spur')}</button>${mit?`<ul class="stand" aria-label="Person, die eine Stelle wählt">${S.namen.map((n,i)=>`<li><button data-p="${i}"></button></li>`).join('')}</ul>`:''}</div>${LIEGT}<p id="hinweis" role="status" hidden></p><button class="voll" id="ersatz" hidden>Andere Aufnahme laden</button>${mit?`<button id="skip" class="mitchip" aria-label="Aufnahme überspringen für 1 Chip"${mit[S.dran]&&S.stapel.length?'':' disabled'}><span>Aufnahme überspringen für</span>${CHIP}</button>`:''}
 <ol class="reihe">${r.map((x,i)=>knopf(i)+zeile(x)).join('')}${knopf(r.length)}</ol><div class="fuss"><button class="voll" id="loesung" disabled>Auflösung zeigen</button></div>`);
 steuern($('#spiel'),null,umdrehen);const plaetze=m.querySelectorAll('.platz');
 /* Die nicht ladbare Aufnahme kommt unter den Stapel, damit keine Karte verloren geht. */
 an('#ersatz',()=>{S.stapel.unshift(S.k);S.k=null;zug()});
-plaetze.forEach(b=>b.onclick=()=>{platz=+b.dataset.i;plaetze.forEach(x=>x.setAttribute('aria-pressed',x===b));$('#loesung').disabled=false});
-aufrufbar();an('#beenden',()=>{S.ende=S.hand=true;sichern();ergebnis()});an('#loesung',()=>pruefen(platz))}
+const mal=()=>{const eigen=von(S.dran);$('#loesung').disabled=!eigen;
+plaetze.forEach(b=>{const i=+b.dataset.i,w=auf(i),fremd=wer!==S.dran;b.innerHTML=`${w?w[1]===S.dran?HAKEN:CHIP:fremd?CHIP:PLUS}<span>${w&&mit?esc(S.namen[w[1]]):fremd?'Chip setzen':!i?'Früher einordnen':i===r.length?'Später einordnen':'Hier einordnen'}</span>`;b.setAttribute('aria-pressed',!!w);b.disabled=!!w&&w[1]!==wer});
+m.querySelectorAll('[data-p]').forEach(b=>{const i=+b.dataset.p,w=i!==S.dran&&von(i),rest=mit[i]-(w?1:0);b.innerHTML=person(i,rest);b.setAttribute('aria-pressed',i===wer);b.disabled=i!==S.dran&&(raus(i)||!eigen||!w&&!rest)})};
+plaetze.forEach(b=>b.onclick=()=>{const i=+b.dataset.i,w=von(wer);if(!w)gesetzt.push([i,wer]);else if(w[0]!==i)w[0]=i;else if(wer!==S.dran)gesetzt.splice(gesetzt.indexOf(w),1);mal()});
+m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{wer=+b.dataset.p;mal()});an('#skip',()=>{mit[S.dran]--;S.k=null;zug()});mal();
+aufrufbar();an('#beenden',()=>{S.ende=S.hand=true;sichern();ergebnis()});an('#loesung',()=>pruefen(gesetzt))}
 
-function pruefen(i){const k=nach[S.k],wer=S.dran,r=S.reihen[wer],ok=passt(k,r.map(x=>nach[x]),i,S.genau);
-if(ok)r.splice(i,0,k.id);else S.fehler[wer]++;S.k=null;
+function pruefen(gesetzt){const k=nach[S.k],wer=S.dran,r=S.reihen[wer],stimmt=(p,i)=>passt(k,S.reihen[p].map(x=>nach[x]),i,S.genau),ok=stimmt(wer,gesetzt.find(w=>w[1]===wer)[0]);
+/* Falsch eingeordnet: Die Karte geht an die erste Person, die mit ihrem Chip eine richtige Stelle gewählt hat. */
+const chip=ok?undefined:gesetzt.find(w=>w[1]!==wer&&stimmt(wer,w[0]))?.[1];gesetzt.forEach(w=>{if(w[1]!==wer)S.chips[w[1]]--});
+if(ok)r.splice(gesetzt.find(w=>w[1]===wer)[0],0,k.id);else S.fehler[wer]++;
+if(chip!==undefined){const z=S.reihen[chip];z.splice(Array.from({length:z.length+1},(_,i)=>i).find(i=>stimmt(chip,i)),0,k.id)}S.k=null;
 /* Weiter mit der nächsten Person, die nicht ausgeschieden ist; ohne eine solche endet das Spiel. */
 const n=S.namen.length,folge=Array.from({length:n},(_,j)=>(wer+1+j)%n).find(j=>!raus(j));S.dran=folge??wer;
-S.ende=!S.endlos&&r.length>=ZIEL||!S.stapel.length||folge===undefined;sichern();halt();
-seite(`<div class="kopf"><h3 class="danach">${ok?'Richtig eingeordnet':'Falsch eingeordnet'}</h3><button id="zurueck">Startseite</button></div><div class="wende"><div class="blatt">${verdeckt(k)}${offen(k)}</div></div>
-<div class="danach angaben">${stand(wer)}${daten(k)}</div><div class="fuss"><button class="voll" id="weiter">${S.ende?'Ergebnis zeigen':`Nächster Zug: ${esc(S.namen[S.dran])}`}</button></div>`);
-an('#weiter',S.ende?ergebnis:zug)}
+S.ende=!S.endlos&&S.reihen.some(x=>x.length>=ZIEL)||!S.stapel.length||folge===undefined;sichern();halt();
+seite(`<div class="kopf"><h3 class="danach">${ok?'Richtig eingeordnet':'Falsch eingeordnet'}</h3><button id="zurueck">${HAUS}<span>Startseite</span></button></div><div class="wende"><div class="blatt">${verdeckt(k)}${offen(k)}</div></div>
+<div class="danach angaben">${chip===undefined?'':`<p><b>${esc(S.namen[chip])} hat die richtige Stelle gewählt und erhält die Karte.</b></p>`}<div id="punkte">${stand(wer)}</div>${daten(k)}</div><div class="fuss">${S.chips&&!S.ende&&!raus(wer)?`<button id="genannt" class="mitchip" aria-pressed="false" aria-label="Richtig genannt, wer spricht: 1 Chip gewinnen"${S.chips[wer]<CHIPS_MAX?'':' disabled'}><span>Richtig genannt, wer spricht: +</span>${CHIP}</button>`:''}<button class="voll" id="weiter">${S.ende?'Ergebnis zeigen':`Nächster Zug: ${esc(S.namen[S.dran])}`}</button></div>`);
+an('#genannt',()=>{const b=$('#genannt'),ja=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',ja);S.chips[wer]+=ja?1:-1;sichern();$('#punkte').innerHTML=stand(wer)});an('#weiter',S.ende?ergebnis:zug)}
 
 function ergebnis(){halt();const e=S.namen.map((n,i)=>({n,r:S.reihen[i]})).sort((a,b)=>b.r.length-a.r.length),top=e[0].r.length,sieger=e.filter(x=>x.r.length===top),voll=!S.endlos&&top>=ZIEL,allein=S.namen.length===1;
 /* Allein gibt es mit Endlos-Modus oder Höchstzahl der Fehler niemanden zu besiegen: Dort steht die Zahl der Karten. */
@@ -209,6 +243,7 @@ const REGELN=`<p>Ziel ist eine eigene Zeitreihe aus ${ZIEL} Karten, die nach Auf
 <h2>Ein Zug</h2><ol><li>Die Aufnahme anhören.</li><li>Eine Stelle in der Zeitreihe wählen. Die Wahl lässt sich bis zur Auflösung ändern.</li><li>„Auflösung zeigen“ drücken. Eine richtig eingeordnete Karte bleibt in der Zeitreihe, eine falsch eingeordnete kommt aus dem Spiel.</li><li>Das Gerät an die nächste Person weitergeben.</li></ol>
 <p>Eine eingeordnete Karte lässt sich antippen, umdrehen und erneut abspielen.</p>
 <p>Bei gleicher Angabe gelten beide Stellen neben der vorhandenen Karte als richtig.</p>
+<h2>Chips</h2><p>Chips sind ab 2 Personen einschaltbar. Jede Person beginnt mit ${CHIPS} Chips.</p><ul><li>1 Chip gewinnen: im eigenen Zug vor der Auflösung richtig nennen, wer spricht. Mehr als ${CHIPS_MAX} Chips sind nicht möglich.</li><li>1 Chip abgeben: die Aufnahme überspringen und eine neue hören.</li><li>1 Chip setzen: im Zug einer anderen Person vor der Auflösung eine andere Stelle wählen. Liegt die Karte falsch und stimmt die eigene Stelle, geht sie in die eigene Zeitreihe. Der Chip ist in jedem Fall abgegeben.</li></ul>
 <h2>Welches Jahr gilt</h2><p>Es gilt immer das Jahr der Aufnahme, auch wenn die Rede zuerst früher gehalten wurde.</p><p>Voreingestellt zählt nur das groß angezeigte Jahr. Mit der Genauigkeit „Monat“ oder „Tag“ zählt auch das Datum. Ist nur der Monat oder das Jahr belegt, gelten alle damit vereinbaren Stellen als richtig.</p>
 <h2>Ende</h2><p>Wer zuerst ${ZIEL} Karten hat, gewinnt sofort. Ist der Stapel vorher leer, gewinnt die längste Zeitreihe.</p>
 <p>Im Endlos-Modus entfällt das Ziel von ${ZIEL} Karten. Das Spiel endet mit dem leeren Stapel oder über „Spiel beenden“, und es gewinnt die längste Zeitreihe.</p>
@@ -254,5 +289,5 @@ d.querySelector('#zu').onclick=()=>d.close();d.onclose=()=>d.remove();document.b
 if(DRUCKORT){leiste.onscroll=()=>{const i=Math.round(leiste.scrollLeft/weite());if(i!==nr&&i<bilder.length){nr=i;stelle()}};const sanft=matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
 an('#davor',()=>zu(nr-1,sanft));an('#danach',()=>zu(nr+1,sanft));an('#gross',()=>vergroessern(nr));window.ononline=window.onoffline=netz}
 horchen();vorschau();rechnen()}
-holen();start();
+holen();{let neu=true;try{neu=!localStorage.getItem('einfuehrung')}catch(e){}neu?einfuehrung():start()}
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});

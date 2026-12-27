@@ -22,7 +22,7 @@ button.voll,.knopf.voll{background:var(--tinte);color:var(--papier)}
 button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 .kopf{display:flex;justify-content:space-between;align-items:center;height:44px;gap:calc(var(--u)*2)}
-.kopf button{width:auto;min-height:44px;padding:0;border:0;font-size:16px;text-decoration:underline;text-underline-offset:3px}
+.kopf button{width:auto;min-height:44px;padding:0 12px;font-size:15px;line-height:20px;display:flex;align-items:center;gap:var(--u)}.kopf button svg{width:18px;height:18px;fill:currentColor}
 .zeit{display:flex;justify-content:space-between;font-weight:600;font-variant-numeric:tabular-nums}
 /* Karte scannen */
 .sucher{position:relative;aspect-ratio:1;background:var(--tinte);color:var(--papier);border-radius:var(--r);overflow:hidden;display:grid;place-items:center;text-align:center}
@@ -32,6 +32,18 @@ button:disabled{opacity:.4;cursor:default}
 .code input{text-transform:uppercase;letter-spacing:.12em;min-width:0;background:var(--papier)}
 .code input::placeholder{letter-spacing:0;text-transform:none;font-weight:400;color:#6b6257;opacity:1}
 .code button{width:auto}
+/* Hauptmenü: ein Rahmen, eine Zeile je Punkt */
+.menue{list-style:none;padding:0;border:2px solid var(--tinte);border-radius:var(--r);background:var(--gelb);overflow:hidden}.menue li{max-width:none}.menue li+li{border-top:2px solid var(--tinte)}
+.menue button{border:0;border-radius:0;display:flex;align-items:center;gap:12px}.menue button:focus-visible{outline-offset:-5px}.menue svg{width:20px;height:20px;flex:none;fill:currentColor}.menue span{flex:1;min-width:0}.menue .vor{width:14px;height:14px}
+.strahl .unten button:not(.voll){background:var(--gelb)}
+/* Einführung */
+.schau{height:240px;flex:none;display:grid;place-items:center;border:2px solid var(--tinte);border-radius:var(--r);background:var(--strahlen);overflow:hidden}.schau>svg{width:264px;height:176px}
+.muster{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,min(88px,26vw));gap:12px}.muster li{position:relative;container-type:inline-size;aspect-ratio:63/88;overflow:hidden;border-radius:var(--r);box-shadow:0 0 0 2px var(--tinte)}
+.muster b{position:absolute;left:9cqw;top:9cqw;font:400 28cqw/28cqw Bowlby,"Arial Black",sans-serif;letter-spacing:-.03em}.muster div{position:absolute;inset:44cqw 0 0;overflow:hidden}.muster div>*{position:absolute}
+.mkranz{left:-5cqw;top:-11cqw;width:110cqw;height:110cqw}.muster i{left:13.500cqw;top:7.500cqw;width:73cqw;height:73cqw;border-radius:50%;background:var(--gelb)}.mikro{left:25cqw;top:19cqw;width:50cqw;height:50cqw}
+.muster .luecke{box-shadow:none;border:2px dashed var(--tinte);background:var(--gelb);display:grid;place-items:center}.muster .luecke b{position:static;font-size:48cqw;line-height:1}
+.gross{display:flex;gap:calc(var(--u)*2)}.gross .chip{width:104px;height:104px}
+.schritt{display:grid;gap:var(--u)}.schritt h2{line-height:32px}.paar{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Aufnahme: Tonspur als Strahlenkranz, der gespielte Teil ist schwarz */
 .kranz{position:relative;align-self:center;margin:auto calc(var(--rand)*-1);width:min(100% + var(--rand)*2,100dvh - 288px);min-width:264px;aspect-ratio:1}
 /* Platz für den Satz zum Umdrehen, damit die Ansicht auch auf kleinen Telefonen ohne Scrollen passt */
@@ -55,18 +67,18 @@ dl{display:grid;grid-template-columns:88px minmax(0,1fr);gap:4px 16px}dt{font-we
 .ein{font-weight:700;color:var(--gelb)}
 /* Ohne Pappkarten: Zeitreihe */
 .klebt{position:sticky;top:0;background:var(--gelb);z-index:2;display:grid;gap:calc(var(--u)*2);margin:0 calc(var(--rand)*-1);padding:var(--u) var(--rand)}
-.klebt button,.hoerer{display:flex;align-items:center;gap:calc(var(--u)*2);height:72px;color:var(--gelb)}.klebt button>svg,.hoerer>svg{width:28px;height:28px;flex:none;fill:currentColor}
+.klebt>button,.hoerer{display:flex;align-items:center;gap:calc(var(--u)*2);height:72px;color:var(--gelb)}.klebt>button>svg,.hoerer>svg{width:28px;height:28px;flex:none;fill:currentColor}
 .klebt .welle,.hoerer .welle{width:auto;flex:1;min-width:0;height:44px;fill:#7d7468}.klebt .welle .an,.hoerer .welle .an{fill:var(--gelb)}
 .reihe{display:grid;gap:var(--u);list-style:none;padding:0}
 .karte{position:relative;height:72px;border-radius:var(--r);overflow:hidden;padding:7px 16px 0}
 .karte b{display:block;font:400 32px/34px Bowlby,"Arial Black",sans-serif}
 .karte span{display:block;margin-top:2px;font-weight:600;font-size:14px;line-height:20px;white-space:nowrap}
 .karte i{position:absolute;right:0;top:0;width:96px;height:72px;background:var(--papier);overflow:hidden}.karte img{position:absolute;left:7px;top:-2px;width:82px;height:94px}.karte.knapp img{left:3px;width:90px;height:102px}
-.platz{border-style:dashed;min-height:44px;font-size:16px;line-height:20px;padding:0 calc(var(--u)*2);display:block}
+.platz{border-style:dashed;min-height:44px;font-size:16px;line-height:20px;padding:0 calc(var(--u)*2);display:flex;align-items:center;gap:12px}.platz svg{width:16px;height:16px;flex:none;fill:currentColor}.platz .chip{width:24px;height:24px;margin:0 -4px}
 .text{display:grid;gap:calc(var(--u)*2)}.text h2{font:700 20px/24px Archivo,Arial,sans-serif;margin-top:var(--u)}.text ol,.text ul{padding-left:var(--rand);display:grid;gap:var(--u)}
 .quelle{border-top:2px solid var(--tinte);padding-top:calc(var(--u)*2);display:grid;gap:var(--u)}.quelle .ein{color:inherit}.quelle dl{grid-template-columns:104px minmax(0,1fr)}
 h1{overflow-wrap:anywhere}
-.kopf h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kopf h3{min-width:0;line-height:22px;overflow-wrap:anywhere}
 .kopf button{flex:none}
 /* Ohne Pappkarten: Einstellungen */
 fieldset{border:0;padding:0;min-width:0;display:grid;gap:var(--u)}
@@ -77,6 +89,8 @@ legend{font-weight:700;padding:0;margin-bottom:var(--u)}
 .abschnitt{font:700 20px/24px Archivo,Arial,sans-serif;margin-top:var(--u)}
 .wahl button{min-height:44px;font-size:16px;line-height:20px;padding:0 calc(var(--u)*2)}
 .anzahl [aria-pressed=true],.wahl [aria-pressed=true]{background:var(--tinte);color:var(--papier)}
+/* Zeiträume tragen die Farbe ihrer Karten */
+.wahl .zeitraum{display:flex;align-items:center;gap:var(--u)}.zeitraum svg{width:16px;height:16px;flex:none;fill:currentColor;visibility:hidden}.wahl .zeitraum[aria-pressed=true]{background:var(--f);color:var(--tinte)}.zeitraum[aria-pressed=true] svg{visibility:visible}
 .namen input{background:var(--papier);min-width:0}
 .namen input::placeholder{font-weight:400;color:#6b6257;opacity:1}
 /* Eingeordnete Karte erneut ansehen */
@@ -88,14 +102,18 @@ legend{font-weight:700;padding:0;margin-bottom:var(--u)}
 @media(max-height:600px){.sicht .hoerer{height:56px}.sicht .wende{min-width:224px}}
 /* Kartenstand aller Personen */
 .stand{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--u);list-style:none;padding:0}
-.stand li{display:flex;justify-content:space-between;gap:4px;border:2px solid currentColor;border-radius:var(--r);padding:4px var(--u);font-size:15px;line-height:20px;font-variant-numeric:tabular-nums}
+.stand li,.stand button{display:flex;justify-content:space-between;gap:4px;border:2px solid currentColor;border-radius:var(--r);padding:4px var(--u);font-size:15px;line-height:20px;font-variant-numeric:tabular-nums}
 .stand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stand li:has(small){flex-wrap:wrap}.stand li:has(small) span{flex:1;min-width:0}.stand small{flex:0 0 100%;font-weight:400;font-size:13px;line-height:16px}
+.stand :has(>small){flex-wrap:wrap}.stand :has(>small)>span{flex:1;min-width:0}.stand small{flex:0 0 100%;display:flex;flex-wrap:wrap;justify-content:space-between;font-weight:400;font-size:13px;line-height:16px}
+/* Chips: Der Kartenstand dient im Zug zugleich zur Wahl der Person */
+.chip{width:24px;height:24px;flex:none;display:block}.vorrat{display:flex;align-items:center;gap:4px;font-weight:700}.vorrat .chip{width:16px;height:16px}
+.klebt .stand li{display:block;padding:0;border:0}.klebt .stand button{height:auto;min-height:48px;gap:0 4px;align-content:center;color:inherit;font-weight:400}.klebt .stand button>.chip{width:16px;height:16px}.klebt .stand [aria-pressed=true]{background:var(--papier);font-weight:700}
+.mitchip,.mitbild{display:flex;align-items:center;gap:var(--u)}.mitbild{gap:12px}.mitbild svg{width:20px;height:20px;flex:none;fill:currentColor}.mitchip[aria-pressed=true]{background:var(--papier)}
 .zeit button{width:auto;min-height:44px;margin:-12px 0;padding:0;border:0;font-size:inherit;line-height:20px;text-decoration:underline;text-underline-offset:3px}
 .stand [aria-current]{background:var(--papier);color:var(--tinte);border-color:var(--tinte);font-weight:700}
 /* Zug */
 .karte small,.klein-karte small{font:600 14px/20px Archivo,Arial,sans-serif;letter-spacing:0;margin-left:2px;white-space:nowrap}
-.platz[aria-pressed=true]{background:var(--papier);border-style:solid}
+.platz[aria-pressed=true]{background:var(--papier);border-style:solid}.platz[aria-pressed=true]:disabled{opacity:.7}
 .karte span{overflow:hidden;text-overflow:ellipsis}
 .karte.mit span{padding-right:88px}
 .fuss{position:sticky;bottom:0;z-index:2;margin:auto calc(var(--rand)*-1) calc(var(--rand)*-1);padding:var(--u) var(--rand) var(--rand);background:var(--gelb);display:grid;gap:var(--u)}
@@ -134,9 +152,12 @@ legend{font-weight:700;padding:0;margin-bottom:var(--u)}
 .blatt{animation:wenden .7s .4s cubic-bezier(.4,0,.2,1) both}@keyframes wenden{from{transform:rotateY(0)}}
 .danach{animation:zeigen .2s 1s both}@keyframes zeigen{from{opacity:0;visibility:hidden}}
 .klein-karte{animation:auslegen .35s calc(.3s + var(--i)*.16s) ease-out both}@keyframes auslegen{from{opacity:0;transform:translateY(48px) rotate(-6deg)}}}
+/* Kleine Telefone: Mit 5 oder 6 Personen und Chips scrollt der Kartenstand mit, damit die Zeitreihe Platz hat */
+@media(max-height:700px){.klebt:has(li:nth-child(5)){position:static}.klebt:has(li)>button{height:56px}.schau{height:176px}}
+@media(max-width:359px){.wahl .zeitraum{padding:0 var(--u);gap:6px;white-space:nowrap}.kopf button svg+span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 /* Schmale Telefone: Hinweis im Codefeld und lange Namen passen ganz hinein */
 @media(max-width:374px){.code input,.code button{padding:0 12px}.code input::placeholder{font-size:15px}
-.kopf{gap:var(--u)}.kopf h3{font-size:15px}.kopf button{font-size:15px}.stand li{font-size:14px;padding:4px 6px}
+.kopf{gap:var(--u)}.kopf h3{font-size:15px;line-height:20px}.stand li,.klebt .stand button{font-size:14px;padding:4px 6px}.klebt .stand li{padding:0}
 .karte{display:flex;flex-direction:column;justify-content:center;padding:0 16px}.karte b{line-height:32px}.karte span{font-size:13px;line-height:15px;white-space:normal}}
 /* Karten drucken: Vorschau der Druckseiten */
 .bogen{display:flex;gap:var(--u);overflow:auto hidden;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:var(--r)}
